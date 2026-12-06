@@ -1,0 +1,881 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Parkour Shorts Maker</title>
+<style>
+  :root {
+    --bg: #0b0b0f; --card: #16161d; --card2: #1d1d27; --line: #2a2a36;
+    --text: #f4f4f7; --muted: #9a9aab; --accent: #7c5cff; --accent2: #22c55e; --danger: #ef4444;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: system-ui, -apple-system, "Segoe UI", sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; padding: 22px; }
+  .app { max-width: 980px; margin: 0 auto; display: flex; gap: 26px; align-items: flex-start; justify-content: center; }
+  .controls { flex: 1; min-width: 0; max-width: 520px; display: flex; flex-direction: column; gap: 14px; }
+  header h1 { font-size: 1.4rem; font-weight: 800; letter-spacing: -0.02em; }
+  header p { color: var(--muted); font-size: 0.88rem; margin-top: 4px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 16px; display: flex; flex-direction: column; gap: 12px; }
+  .card h2 { font-size: 0.95rem; font-weight: 700; display: flex; align-items: center; gap: 9px; }
+  .num { width: 22px; height: 22px; border-radius: 50%; background: var(--accent); color: #fff; font-size: 0.75rem; display: inline-flex; align-items: center; justify-content: center; font-weight: 800; }
+  .field { display: flex; flex-direction: column; gap: 6px; flex: 1; min-width: 0; }
+  label { font-size: 0.78rem; color: var(--muted); font-weight: 600; }
+  input[type="file"], select, input[type="number"], textarea { background: var(--bg); border: 1px solid var(--line); color: var(--text); border-radius: 10px; padding: 10px 11px; font-size: 0.88rem; width: 100%; }
+  input[type="color"] { width: 100%; height: 40px; background: var(--bg); border: 1px solid var(--line); border-radius: 10px; padding: 3px; }
+  input[type="file"]::file-selector-button { background: var(--card2); color: var(--text); border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px; margin-right: 10px; cursor: pointer; }
+  textarea { min-height: 170px; resize: vertical; font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 0.8rem; line-height: 1.5; }
+  .row { display: flex; gap: 10px; }
+  button { border: none; border-radius: 10px; padding: 11px 14px; font-weight: 700; font-size: 0.88rem; cursor: pointer; background: var(--card2); color: var(--text); border: 1px solid var(--line); transition: background .15s, transform .05s; }
+  button:hover:not(:disabled) { background: #2a2a38; }
+  button:active:not(:disabled) { transform: scale(0.98); }
+  button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  button.primary:hover:not(:disabled) { background: #6a47f5; }
+  button.success { background: var(--accent2); border-color: var(--accent2); color: #04210f; }
+  button.success:hover:not(:disabled) { background: #16a34a; }
+  button:disabled { opacity: 0.4; cursor: not-allowed; }
+  .pwrap { display: none; }
+  .pbar { width: 100%; height: 12px; background: var(--bg); border: 1px solid var(--line); border-radius: 99px; overflow: hidden; }
+  .pbar span { display: block; height: 100%; width: 0; background: linear-gradient(90deg, var(--accent), #22d3ee); border-radius: 99px; transition: width .25s ease; }
+  .ptext { margin-top: 7px; font-size: 0.82rem; color: #d4d4de; line-height: 1.4; }
+  .status { font-size: 0.84rem; color: #d4d4de; background: var(--bg); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; line-height: 1.4; }
+  .hint { font-size: 0.76rem; color: var(--muted); line-height: 1.4; }
+
+  .preview { width: 340px; flex-shrink: 0; position: sticky; top: 18px; display: flex; flex-direction: column; gap: 10px; }
+  .stage { position: relative; width: 340px; height: 604px; }
+  .stage video { display: none; position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; border-radius: 18px; pointer-events: none; }
+  canvas { position: relative; z-index: 1; width: 340px; height: 604px; background: #000; border-radius: 18px; border: 1px solid var(--line); display: block; }
+  .player { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 10px; display: flex; flex-direction: column; gap: 9px; }
+  .player .top { display: flex; align-items: center; gap: 10px; }
+  .player .top button { padding: 9px 12px; }
+  #playBtn { min-width: 92px; }
+  #timeLabel { font-variant-numeric: tabular-nums; font-size: 0.8rem; color: var(--muted); margin-left: auto; }
+  input[type="range"] { width: 100%; accent-color: var(--accent); }
+  #addImageBtn { width: 100%; padding: 13px; font-size: 0.95rem; }
+  .imglist { display: flex; flex-direction: column; gap: 8px; }
+  .imgitem { display: flex; align-items: center; gap: 10px; background: var(--bg); border: 1px solid var(--line); border-radius: 10px; padding: 7px; }
+  .imgitem img { width: 44px; height: 44px; border-radius: 8px; object-fit: cover; }
+  .imgitem .t { font-size: 0.84rem; font-variant-numeric: tabular-nums; flex: 1; }
+  .imgitem button { padding: 6px 10px; font-size: 0.78rem; }
+  .empty { color: var(--muted); font-size: 0.82rem; text-align: center; padding: 6px; }
+
+  @media (max-width: 860px) {
+    .app { flex-direction: column; align-items: center; }
+    .preview { position: static; order: -1; }
+    .controls { max-width: 100%; width: 100%; }
+  }
+</style>
+</head>
+<body>
+
+<div class="app">
+  <div class="controls">
+    <header>
+      <h1>Parkour Shorts Maker</h1>
+      <p>Auto captions from your voice-over, plus images dropped in wherever you want.</p>
+    </header>
+
+    <section class="card">
+      <h2><span class="num">1</span> Upload files</h2>
+      <div class="field">
+        <label>Background video (parkour)</label>
+        <input type="file" id="videoInput" accept="video/*">
+      </div>
+      <div class="field">
+        <label>Voice-over audio</label>
+        <input type="file" id="audioInput" accept="audio/*">
+      </div>
+    </section>
+
+    <section class="card">
+      <h2><span class="num">2</span> Captions</h2>
+      <div class="row">
+        <div class="field">
+          <label>Voice-over language</label>
+          <select id="langSelect">
+            <option value="english" selected>English</option>
+            <option value="greek">Greek</option>
+            <option value="spanish">Spanish</option>
+            <option value="french">French</option>
+            <option value="german">German</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Words per caption</label>
+          <select id="wordsPerChunk">
+            <option value="1">1</option>
+            <option value="2" selected>2</option>
+            <option value="3">3</option>
+          </select>
+        </div>
+      </div>
+      <div class="field">
+        <label>Accuracy</label>
+        <select id="quality">
+          <option value="base" selected>Balanced</option>
+          <option value="tiny">Fastest (least accurate)</option>
+        </select>
+      </div>
+      <button type="button" id="transcribeBtn" class="primary" disabled>Generate captions from voice-over</button>
+      <div class="pwrap" id="pwrap"><div class="pbar"><span id="pfill"></span></div><div class="ptext" id="ptext"></div></div>
+      <div class="field">
+        <label>Caption text (edit any word, keep the [start - end] format)</label>
+        <textarea id="subsOutput" spellcheck="false" placeholder="[0.00 - 0.50] HELLO THERE"></textarea>
+      </div>
+      <p class="hint">Every 10th caption gets an emoji that matches the word being said.</p>
+    </section>
+
+    <section class="card">
+      <h2><span class="num">3</span> Style</h2>
+      <div class="row">
+        <div class="field">
+          <label>Caption color</label>
+          <input type="color" id="subColor" value="#ffe600">
+        </div>
+        <div class="field">
+          <label>Caption height (%)</label>
+          <input type="number" id="subY" value="70" min="15" max="90">
+        </div>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2><span class="num">4</span> Inserted images</h2>
+      <p class="hint">Scrub or play the preview, stop where you want a picture, then press <b>Add image here</b>. Each image shows for 1.5 seconds, large, just above the captions.</p>
+      <div class="imglist" id="imgList"><div class="empty">No images added yet.</div></div>
+    </section>
+
+    <section class="card">
+      <h2><span class="num">5</span> Export</h2>
+      <div class="field">
+        <label>Export quality</label>
+        <select id="exportQuality">
+          <option value="1" selected>1080 × 1920 (Full HD)</option>
+          <option value="1.3333">1440 × 2560 (2K, bigger file)</option>
+        </select>
+      </div>
+      <button type="button" id="renderBtn" class="success" disabled>Export video</button>
+      <div class="status" id="statusBox">Upload a video and a voice-over to begin.</div>
+    </section>
+  </div>
+
+  <div class="preview">
+    <div class="stage">
+      <video id="bgVideo" muted playsinline webkit-playsinline preload="auto" disablepictureinpicture></video>
+      <canvas id="canvas" width="1080" height="1920"></canvas>
+    </div>
+    <div class="player">
+      <div class="top">
+        <button type="button" id="playBtn" disabled>▶ Play</button>
+        <button type="button" id="backBtn" disabled>−0.5s</button>
+        <button type="button" id="fwdBtn" disabled>+0.5s</button>
+        <span id="timeLabel">0:00.0 / 0:00.0</span>
+      </div>
+      <input type="range" id="seek" min="0" max="1" step="0.01" value="0" disabled>
+      <button type="button" id="addImageBtn" class="primary" disabled>🖼 Add image here</button>
+    </div>
+  </div>
+</div>
+
+<input type="file" id="imageInput" accept="image/*" style="display:none;">
+<audio id="voAudio" preload="auto" style="display:none;"></audio>
+
+<script type="module">
+
+const $ = (id) => document.getElementById(id);
+const videoInput = $('videoInput'), audioInput = $('audioInput'), imageInput = $('imageInput');
+const langSelect = $('langSelect'), wordsPerChunk = $('wordsPerChunk'), qualitySel = $('quality');
+const transcribeBtn = $('transcribeBtn'), subsOutput = $('subsOutput');
+const pwrap = $('pwrap'), pfill = $('pfill'), ptext = $('ptext');
+const subColor = $('subColor'), subY = $('subY');
+const playBtn = $('playBtn'), backBtn = $('backBtn'), fwdBtn = $('fwdBtn'), seek = $('seek'), timeLabel = $('timeLabel');
+const exportQuality = $('exportQuality'), addImageBtn = $('addImageBtn'), imgList = $('imgList'), renderBtn = $('renderBtn'), statusBox = $('statusBox');
+const canvas = $('canvas'), ctx = canvas.getContext('2d');
+const bgVideo = $('bgVideo'), voAudio = $('voAudio');
+
+const IMAGE_SECONDS = 1.5;
+const W = 1080, H = 1920;
+let renderScale = 1;     // preview is full 1080x1920
+function setScale(sc) { renderScale = sc; canvas.width = Math.round(W * sc); canvas.height = Math.round(H * sc); }
+setScale(1);
+
+let videoLoaded = false, audioLoaded = false;
+let audioArrayBuffer = null, transcriber = null, transcriberId = '';
+let subtitleTimeline = [];
+let overlays = [];            // { id, start, img, url }
+let nextId = 1;
+let playing = false, isExporting = false, rafId = null;
+let audioCtx = null, audioSourceNode = null;
+let pendingTime = 0, resumeAfterPick = false;
+
+const setStatus = (m) => { statusBox.textContent = m; };
+const getDur = () => (isFinite(voAudio.duration) && voAudio.duration > 0) ? voAudio.duration : 0;
+const fmt = (t) => { const m = Math.floor(t / 60); return `${m}:${(t - m * 60).toFixed(1).padStart(4, '0')}`; };
+
+/* ---------------- UI state ---------------- */
+function updateTime(t) {
+  seek.value = t;
+  timeLabel.textContent = `${fmt(t)} / ${fmt(getDur())}`;
+}
+
+function checkReady() {
+  const ready = videoLoaded && audioLoaded && getDur() > 0;
+  [playBtn, backBtn, fwdBtn, seek, addImageBtn, renderBtn].forEach(b => { b.disabled = !ready || isExporting; });
+  if (ready) {
+    seek.max = getDur();
+    updateTime(voAudio.currentTime || 0);
+    drawFrame(voAudio.currentTime || 0);
+    if (!isExporting) setStatus('Ready. Generate captions, add images, then export.');
+  }
+}
+
+videoInput.addEventListener('change', (e) => {
+  const file = e.target.files[0];
+  if (!file) return;
+  videoLoaded = false;
+  bgVideo.src = URL.createObjectURL(file);
+  bgVideo.loop = false;
+  bgVideo.muted = true;
+  bgVideo.onloadeddata = () => {
+    bgVideo.style.display = 'block'; // must stay visible on screen, otherwise phones stop updating its frames
+    videoLoaded = true;
+    bgVideo.currentTime = 0.01;
+    checkReady();
+  };
+  bgVideo.load();
+});
+
+audioInput.addEventListener('change', async (e) => {
+  const file = e.target.files[0];
+  if (!file) return;
+  audioLoaded = false;
+  audioArrayBuffer = null;
+  voAudio.src = URL.createObjectURL(file);
+  voAudio.onloadedmetadata = () => { audioLoaded = true; transcribeBtn.disabled = false; checkReady(); };
+  voAudio.load();
+  try { audioArrayBuffer = await file.arrayBuffer(); } catch (err) {}
+  transcribeBtn.disabled = false;
+  setStatus('Audio selected. Press “Generate captions from voice-over”.');
+});
+
+/* ---------------- Emoji for every 10th caption ---------------- */
+const EMOJI_MAP = {
+  minecraft: '🎮', game: '🎮', games: '🎮', gaming: '🎮', parkour: '🏃', steve: '🧑', creeper: '💥', block: '🧱', blocks: '🧱',
+  diamond: '💎', diamonds: '💎', fireworks: '🎆', firework: '🎆', rocket: '🚀', explosion: '💥', boom: '💥', bomb: '💣', tnt: '🧨',
+  jump: '🦘', jumping: '🦘', fall: '📉', falling: '📉', run: '🏃', running: '🏃', fast: '⚡', speed: '⚡',
+  fail: '💀', die: '💀', dead: '💀', death: '💀', win: '🏆', best: '🏆', epic: '🔥', fire: '🔥', crazy: '🤪', insane: '🤯',
+  secret: '🤫', trick: '🎩', money: '💰', love: '❤️', heart: '❤️', star: '⭐', sun: '☀️', moon: '🌙', water: '💧', tree: '🌳',
+  dog: '🐶', cat: '🐱', kitten: '🐱', car: '🚗', house: '🏠', time: '⏰', world: '🌍', king: '👑', sword: '⚔️', gold: '🪙',
+  lava: '🌋', left: '👈', right: '👉', hand: '✋', hands: '✋', handed: '✋', overpowered: '💪', strong: '💪', funny: '😂', scary: '😱'
+};
+const FALLBACK_EMOJIS = ['🔥', '⚡', '🤯', '🎮', '🎯', '😮', '✨', '💥'];
+
+const cleanWord = (w) => w.toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
+function emojiForWords(words, idx) {
+  for (const w of words) { const e = EMOJI_MAP[cleanWord(w)]; if (e) return e; }
+  return FALLBACK_EMOJIS[idx % FALLBACK_EMOJIS.length];
+}
+
+/* ---------------- Audio decoding ---------------- */
+async function decodeAudio16k(arrayBuffer) {
+  try {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    const tmp = new AC();
+    const decoded = await tmp.decodeAudioData(arrayBuffer.slice(0));
+    await tmp.close();
+    const sr = 16000;
+    const off = new OfflineAudioContext(1, Math.max(1, Math.ceil(decoded.duration * sr)), sr);
+    const src = off.createBufferSource();
+    src.buffer = decoded; src.connect(off.destination); src.start(0);
+    const rendered = await off.startRendering();
+    return rendered.getChannelData(0);
+  } catch (err) { return null; }
+}
+
+/* ---------------- Captions ---------------- */
+function tidy(w) {
+  return w.replace(/[.,;:()"“”…]+/g, '').trim();
+}
+
+function groupWords(words) {
+  const maxWords = parseInt(wordsPerChunk.value, 10) || 2;
+  const dur = getDur();
+  const items = [];
+  let row = 0;
+  for (let i = 0; i < words.length; i += maxWords) {
+    const group = words.slice(i, i + maxWords);
+    const next = words[i + maxWords];
+    const start = group[0].start;
+    let end = group[group.length - 1].end;
+    if (next && next.start > end && next.start - end < 0.4) end = next.start;
+    if (!(end > start)) end = Math.min(dur || start + 0.4, start + 0.4);
+    row++;
+    let text = group.map(w => w.text).join(' ').toUpperCase();
+    if (row % 10 === 0) text += ' ' + emojiForWords(group.map(w => w.text), row / 10);
+    items.push({ start: +start.toFixed(2), end: +end.toFixed(2), text });
+  }
+  return items;
+}
+
+function wordsFromSegments(chunks) {
+  const dur = getDur();
+  const out = [];
+  for (const ch of chunks) {
+    const s = (ch.timestamp && typeof ch.timestamp[0] === 'number') ? ch.timestamp[0] : 0;
+    const e = (ch.timestamp && typeof ch.timestamp[1] === 'number') ? ch.timestamp[1] : dur;
+    const ws = (ch.text || '').trim().split(/\s+/).filter(Boolean);
+    if (!ws.length) continue;
+    const total = ws.reduce((a, w) => a + w.length, 0) || 1;
+    const span = Math.max(0.15, e - s);
+    let cur = s;
+    for (const w of ws) {
+      const d = (w.length / total) * span;
+      out.push({ text: w, start: cur, end: cur + d });
+      cur += d;
+    }
+  }
+  return out;
+}
+
+function renderTimelineToTextarea() {
+  subsOutput.value = subtitleTimeline.map(s => `[${s.start.toFixed(2)} - ${s.end.toFixed(2)}] ${s.text}`).join('\n');
+}
+
+function parseSubsInput() {
+  const raw = subsOutput.value.trim();
+  if (!raw) { subtitleTimeline = []; return; }
+  const parsed = [];
+  for (const line of raw.split('\n').map(l => l.trim()).filter(Boolean)) {
+    const m = line.match(/^\[(\d+(?:\.\d+)?)\s*-\s*(\d+(?:\.\d+)?)\]\s*(.+)$/);
+    if (m) parsed.push({ start: parseFloat(m[1]), end: parseFloat(m[2]), text: m[3].trim() });
+  }
+  if (parsed.length) subtitleTimeline = parsed;
+}
+
+let inputTimer = null;
+subsOutput.addEventListener('input', () => {
+  clearTimeout(inputTimer);
+  inputTimer = setTimeout(() => { parseSubsInput(); drawFrame(voAudio.currentTime || 0); }, 300);
+});
+
+/* ---------- Speech engine runs in a background worker (keeps the page smooth) ---------- */
+const WORKER_SRC = `
+import { pipeline, env } from 'https://cdn.jsdelivr.net/npm/@xenova/transformers@2.17.2';
+env.allowLocalModels = false;
+let tr = null, id = '';
+self.onmessage = async (e) => {
+  const m = e.data;
+  try {
+    if (m.type === 'load') {
+      if (!tr || id !== m.modelId) {
+        env.useBrowserCache = !!m.useCache;
+        tr = await pipeline('automatic-speech-recognition', m.modelId, {
+          progress_callback: (p) => self.postMessage({ type: 'progress', p })
+        });
+        id = m.modelId;
+      }
+      self.postMessage({ type: 'loaded' });
+    } else if (m.type === 'run') {
+      try {
+        const out = await tr(m.audio, { ...m.opts, return_timestamps: 'word' });
+        self.postMessage({ type: 'result', mode: 'word', out });
+      } catch (err) {
+        const out = await tr(m.audio, { ...m.opts, return_timestamps: true });
+        self.postMessage({ type: 'result', mode: 'segments', out });
+      }
+    }
+  } catch (err) {
+    self.postMessage({ type: 'error', message: String((err && err.message) || err) });
+  }
+};
+self.postMessage({ type: 'ready' });
+`;
+let workerPromise = null;
+let engineMode = 'worker';
+function startWorker() {
+  return new Promise((resolve) => {
+    try {
+      const url = URL.createObjectURL(new Blob([WORKER_SRC], { type: 'text/javascript' }));
+      const w = new Worker(url, { type: 'module' });
+      const timer = setTimeout(() => { try { w.terminate(); } catch (e) {} resolve(null); }, 20000);
+      w.onmessage = (e) => {
+        if (e.data && e.data.type === 'ready') { clearTimeout(timer); w.onmessage = null; w.onerror = null; resolve(w); }
+      };
+      w.onerror = () => { clearTimeout(timer); resolve(null); };
+    } catch (e) { resolve(null); }
+  });
+}
+
+// Fallback: same engine on the main thread, used when the browser refuses background workers
+let mainLib = null, mainTr = null, mainId = '';
+async function mainAsk(m, onProgress) {
+  if (m.type === 'load') {
+    if (!mainLib) {
+      mainLib = await import('https://cdn.jsdelivr.net/npm/@xenova/transformers@2.17.2');
+      mainLib.env.allowLocalModels = false;
+    }
+    if (!mainTr || mainId !== m.modelId) {
+      mainLib.env.useBrowserCache = !!m.useCache;
+      mainTr = await mainLib.pipeline('automatic-speech-recognition', m.modelId, { progress_callback: (p) => { if (onProgress) onProgress(p); } });
+      mainId = m.modelId;
+    }
+    return { type: 'loaded' };
+  }
+  try {
+    const out = await mainTr(m.audio, { ...m.opts, return_timestamps: 'word' });
+    return { type: 'result', mode: 'word', out };
+  } catch (err) {
+    const out = await mainTr(m.audio, { ...m.opts, return_timestamps: true });
+    return { type: 'result', mode: 'segments', out };
+  }
+}
+
+async function ask(msg, onProgress, transfer) {
+  if (!workerPromise) workerPromise = startWorker();
+  const w = await workerPromise;
+  if (!w) {
+    engineMode = 'main';
+    return mainAsk(msg, onProgress);
+  }
+  engineMode = 'worker';
+  return new Promise((resolve, reject) => {
+    const onMsg = (e) => {
+      const d = e.data;
+      if (d.type === 'progress') { if (onProgress) onProgress(d.p); return; }
+      w.removeEventListener('message', onMsg); w.removeEventListener('error', onErr);
+      if (d.type === 'error') reject(new Error(d.message)); else resolve(d);
+    };
+    const onErr = (ev) => {
+      w.removeEventListener('message', onMsg); w.removeEventListener('error', onErr);
+      reject(new Error('The speech engine crashed' + (ev && ev.message ? ': ' + ev.message : '')));
+    };
+    w.addEventListener('message', onMsg);
+    w.addEventListener('error', onErr);
+    w.postMessage(msg, transfer || []);
+  });
+}
+
+function setProgress(pct, text) {
+  pwrap.style.display = 'block';
+  pfill.style.background = '';
+  pfill.style.width = Math.max(0, Math.min(100, pct)).toFixed(1) + '%';
+  ptext.textContent = `${Math.round(pct)}% · ${text}`;
+  setStatus(text);
+}
+function showProgressError(msg) {
+  pwrap.style.display = 'block';
+  pfill.style.background = 'var(--danger)';
+  ptext.textContent = '⚠ ' + msg;
+  setStatus('Error: ' + msg);
+}
+async function releaseEngine() {
+  try { if (mainTr && mainTr.dispose) await mainTr.dispose(); } catch (e) {}
+  mainTr = null; mainId = '';
+  try {
+    if (workerPromise) { const w = await workerPromise; if (w) w.terminate(); }
+  } catch (e) {}
+  workerPromise = null;
+}
+const nextPaint = () => new Promise((r) => setTimeout(r, 30));
+
+// Cut the audio into ~20 s parts, always at the quietest moment, so no word is split
+function splitAudio(audio, sr = 16000, target = 20, search = 3) {
+  const parts = [];
+  const n = audio.length;
+  const frame = Math.floor(sr * 0.05);
+  let pos = 0;
+  while (n - pos > (target + search) * sr) {
+    const center = pos + target * sr;
+    const from = center - search * sr, to = center + search * sr;
+    let best = center, bestE = Infinity;
+    for (let i = from; i + frame < to; i += frame) {
+      let e = 0;
+      for (let j = i; j < i + frame; j++) e += audio[j] * audio[j];
+      if (e < bestE) { bestE = e; best = i + (frame >> 1); }
+    }
+    parts.push({ start: pos / sr, data: audio.subarray(pos, best) });
+    pos = best;
+  }
+  if ((n - pos) / sr > 0.3) parts.push({ start: pos / sr, data: audio.subarray(pos) });
+  return parts;
+}
+
+transcribeBtn.addEventListener('click', async () => {
+  if (isExporting) return;
+  pausePlayback();
+  transcribeBtn.disabled = true;
+  renderBtn.disabled = true;
+  setProgress(1, 'Starting...');
+  await nextPaint();
+
+  try {
+    const file = audioInput.files && audioInput.files[0];
+    if (!audioArrayBuffer && file) { try { audioArrayBuffer = await file.arrayBuffer(); } catch (err) {} }
+    if (!audioArrayBuffer) throw new Error('No audio found. Upload the voice-over first.');
+
+    const lang = langSelect.value;
+    const english = lang === 'english';
+    const modelId = `Xenova/whisper-${qualitySel.value}${english ? '.en' : ''}`;
+    const useCache = location.protocol !== 'file:' && ('caches' in window);
+
+    const embedded = (window.self !== window.top) || /claude\.(ai|com)|claudeusercontent/i.test(location.hostname);
+    if (embedded) throw new Error('This page is running inside Claude’s preview, which blocks downloads from other sites, so the speech model can never load here. Download the HTML file and open it in Chrome directly (or upload it to a free host like tiiny.host or Netlify and open that link).');
+    setProgress(2, 'Starting speech engine...');
+    const files = {};
+    try {
+      await ask({ type: 'load', modelId, useCache }, (p) => {
+        if (p && p.status === 'progress' && p.file) {
+          files[p.file] = { loaded: p.loaded || 0, total: p.total || 0 };
+          const vals = Object.values(files);
+          const tot = vals.reduce((a, v) => a + v.total, 0);
+          const frac = tot > 0 ? vals.reduce((a, v) => a + v.loaded, 0) / tot : (p.progress || 0) / 100;
+          setProgress(3 + frac * 27, `Downloading speech model... ${(frac * 100).toFixed(0)}%`);
+        }
+      });
+    } catch (e) {
+      throw new Error('Speech engine/model could not load. Details: ' + (e && e.message ? e.message : 'unknown') + '. If you are not inside Claude’s preview, try another network (turn Wi-Fi off/on or use mobile data) and check that huggingface.co and cdn.jsdelivr.net are not blocked.');
+    }
+
+    setProgress(32, 'Decoding audio...');
+    await nextPaint();
+    const audio = await decodeAudio16k(audioArrayBuffer);
+    if (!audio || !audio.length) throw new Error('This browser could not decode the audio file. Try an MP3 or WAV.');
+
+    const parts = splitAudio(audio);
+    const words = [];
+    for (let i = 0; i < parts.length; i++) {
+      setProgress(35 + (i / parts.length) * 63, `Listening to the voice-over... part ${i + 1} of ${parts.length}`);
+      await nextPaint();
+      const part = parts[i];
+      const partDur = part.data.length / 16000;
+      const opts = {};
+      if (!english) { opts.language = lang; opts.task = 'transcribe'; }
+      const copy = part.data.slice();
+      const res = await ask({ type: 'run', audio: copy, opts }, null, [copy.buffer]);
+      const out = res.out || {};
+
+      let got = [];
+      if (res.mode === 'word') {
+        got = (out.chunks || []).map((c) => ({
+          text: tidy((c.text || '').trim()),
+          start: part.start + ((c.timestamp && typeof c.timestamp[0] === 'number') ? c.timestamp[0] : 0),
+          end: part.start + ((c.timestamp && typeof c.timestamp[1] === 'number') ? c.timestamp[1] : partDur)
+        }));
+      } else {
+        const segs = (out.chunks && out.chunks.length) ? out.chunks : [{ timestamp: [0, partDur], text: out.text || '' }];
+        got = wordsFromSegments(segs).map((w) => ({ text: tidy(w.text), start: part.start + w.start, end: part.start + w.end }));
+      }
+      got.forEach((w) => { if (w.text && !/^[\[(<].*[\])>]$/.test(w.text)) words.push(w); });
+    }
+
+    if (!words.length) throw new Error('No speech was detected in the voice-over.');
+    words.sort((a, b) => a.start - b.start);
+
+    subtitleTimeline = groupWords(words);
+    renderTimelineToTextarea();
+    drawFrame(voAudio.currentTime || 0);
+    setProgress(100, `Done: ${subtitleTimeline.length} captions. Fix any word in the text box if needed.`);
+  } catch (err) {
+    showProgressError(err && err.message ? err.message : 'Could not read the audio.');
+  } finally {
+    await releaseEngine();   // frees ~250 MB so playback stays smooth
+    transcribeBtn.disabled = false;
+    checkReady();
+  }
+});
+
+/* ---------------- Drawing ---------------- */
+const getSub = (t) => subtitleTimeline.find(s => t >= s.start && t <= s.end) || null;
+let forced = null;
+const getOverlay = (t) => {
+  if (forced && performance.now() < forced.until) return forced.o;
+  forced = null;
+  return overlays.find(o => t >= o.start && t < o.start + IMAGE_SECONDS) || null;
+};
+
+const baseCanvas = document.createElement('canvas');
+const bctx = baseCanvas.getContext('2d');
+let baseHas = false;
+
+function drawCover(c, img, w, h, bw, bh) {
+  const r = bw / bh, ir = w / h;
+  let sx = 0, sy = 0, sw = w, sh = h;
+  if (ir > r) { sw = h * r; sx = (w - sw) / 2; } else { sh = w / r; sy = (h - sh) / 2; }
+  c.drawImage(img, sx, sy, sw, sh, 0, 0, bw, bh);
+}
+
+function drawFrame(t) {
+  const cw = W, ch = H;
+  if (baseCanvas.width !== canvas.width || baseCanvas.height !== canvas.height) {
+    baseCanvas.width = canvas.width; baseCanvas.height = canvas.height; baseHas = false;
+  }
+  // newest video frame goes into a buffer; if the video is busy we reuse the last good frame
+  if (videoLoaded && bgVideo.readyState >= 2 && bgVideo.videoWidth > 0) {
+    drawCover(bctx, bgVideo, bgVideo.videoWidth, bgVideo.videoHeight, baseCanvas.width, baseCanvas.height);
+    baseHas = true;
+  }
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  if (baseHas) ctx.drawImage(baseCanvas, 0, 0);
+  else { ctx.fillStyle = '#000'; ctx.fillRect(0, 0, canvas.width, canvas.height); }
+  ctx.setTransform(renderScale, 0, 0, renderScale, 0, 0);
+
+  const yPos = (parseInt(subY.value, 10) / 100) * ch;
+
+  // Inserted image: big, centered, with a small gap above the captions
+  const ov = getOverlay(t);
+  if (ov && ov.img) {
+    const iw = ov.img.naturalWidth || ov.img.width, ih = ov.img.naturalHeight || ov.img.height;
+    if (iw > 0 && ih > 0) {
+      const margin = 60, top = 110;
+      const bottom = yPos - 110;
+      const maxW = cw - margin * 2;
+      const maxH = Math.max(260, bottom - top);
+      const s = Math.min(maxW / iw, maxH / ih);
+      const w = iw * s, h = ih * s;
+      const x = (cw - w) / 2, y = bottom - h;
+      const p = Math.max(0, Math.min(1, (ov._shownAt ? (performance.now() - ov._shownAt) : (t - ov.start) * 1000) / 120));
+      ctx.save();
+      ctx.globalAlpha = p;
+      ctx.beginPath(); ctx.roundRect(x, y, w, h, 34); ctx.fillStyle = '#000'; ctx.fill();
+      ctx.save();
+      ctx.beginPath(); ctx.roundRect(x, y, w, h, 34); ctx.clip();
+      ctx.drawImage(ov.img, x, y, w, h);
+      ctx.restore();
+      ctx.lineWidth = 8; ctx.strokeStyle = '#fff';
+      ctx.beginPath(); ctx.roundRect(x, y, w, h, 34); ctx.stroke();
+      ctx.restore();
+    }
+  }
+
+  const sub = getSub(t);
+  if (sub) {
+    ctx.save();
+    ctx.font = '900 84px Impact,"Arial Black","Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.lineWidth = 18; ctx.strokeStyle = '#000'; ctx.lineJoin = 'round';
+    ctx.strokeText(sub.text, cw / 2, yPos, cw - 100);
+    ctx.fillStyle = subColor.value;
+    ctx.fillText(sub.text, cw / 2, yPos, cw - 100);
+    ctx.restore();
+  }
+}
+
+let redrawQueued = false;
+function scheduleRedraw() {
+  if (playing || isExporting || redrawQueued) return;
+  redrawQueued = true;
+  requestAnimationFrame(() => { redrawQueued = false; drawFrame(voAudio.currentTime || 0); });
+}
+subColor.addEventListener('input', scheduleRedraw);
+subY.addEventListener('input', scheduleRedraw);
+bgVideo.addEventListener('seeked', () => { if (!playing && !isExporting) drawFrame(voAudio.currentTime || 0); });
+
+/* ---------------- Player ---------------- */
+function seekTo(t) {
+  const dur = getDur();
+  t = Math.max(0, Math.min(dur, t));
+  voAudio.currentTime = t;
+  if (isFinite(bgVideo.duration) && bgVideo.duration > 0) {
+    try { bgVideo.currentTime = t % bgVideo.duration; } catch (e) {}
+  }
+  updateTime(t);
+  drawFrame(t);
+}
+
+let lastDrawTs = 0;
+function tick(ts) {
+  if (!playing) return;
+  if (ts && ts - lastDrawTs < 30) { rafId = requestAnimationFrame(tick); return; }
+  lastDrawTs = ts || 0;
+  const t = voAudio.currentTime;
+  drawFrame(t);
+  keepVideoAlive();
+  updateTime(t);
+  if (voAudio.ended || t >= getDur() - 0.03) { pausePlayback(); return; }
+  rafId = requestAnimationFrame(tick);
+}
+
+let vLast = -1, vAdvTs = 0;
+function keepVideoAlive() {
+  if (!videoLoaded) return;
+  const now = performance.now(), vt = bgVideo.currentTime, dur = bgVideo.duration;
+  if (vt !== vLast) { vLast = vt; vAdvTs = now; return; }
+  if (now - vAdvTs < 350) return;
+  vAdvTs = now;
+  const atEnd = bgVideo.ended || (isFinite(dur) && vt >= dur - 0.08);
+  try {
+    if (atEnd) bgVideo.currentTime = 0;
+    else if (!bgVideo.paused && isFinite(dur)) bgVideo.currentTime = Math.min(vt + 0.05, dur - 0.1); // nudge a stuck decoder
+  } catch (e) {}
+  bgVideo.play().catch(() => {});
+}
+bgVideo.addEventListener('ended', () => {
+  if (playing || isExporting) { try { bgVideo.currentTime = 0; } catch (e) {} bgVideo.play().catch(() => {}); }
+});
+
+function startPlayback() {
+  if (!(videoLoaded && audioLoaded) || isExporting) return;
+  if (voAudio.currentTime >= getDur() - 0.05) seekTo(0);
+  playing = true;
+  vLast = -1; vAdvTs = performance.now();
+  playBtn.textContent = '❚❚ Pause';
+  voAudio.play().catch(() => {});
+  bgVideo.play().catch(() => {});
+  cancelAnimationFrame(rafId);
+  tick();
+}
+
+function pausePlayback() {
+  playing = false;
+  cancelAnimationFrame(rafId);
+  voAudio.pause();
+  bgVideo.pause();
+  playBtn.textContent = '▶ Play';
+}
+
+playBtn.addEventListener('click', () => { playing ? pausePlayback() : startPlayback(); });
+backBtn.addEventListener('click', () => seekTo(voAudio.currentTime - 0.5));
+fwdBtn.addEventListener('click', () => seekTo(voAudio.currentTime + 0.5));
+seek.addEventListener('input', () => seekTo(parseFloat(seek.value)));
+
+/* ---------------- Inserted images ---------------- */
+addImageBtn.addEventListener('click', () => {
+  if (isExporting) return;
+  pendingTime = voAudio.currentTime || 0;
+  resumeAfterPick = playing;
+  pausePlayback();
+  imageInput.value = '';
+  imageInput.click();
+});
+
+imageInput.addEventListener('cancel', () => { if (resumeAfterPick) startPlayback(); });
+
+imageInput.addEventListener('change', async (e) => {
+  const file = e.target.files[0];
+  if (!file) { if (resumeAfterPick) startPlayback(); return; }
+  const url = URL.createObjectURL(file);
+  const img = new Image();
+  img.src = url;
+  try { await img.decode(); } catch (err) {
+    setStatus('Could not open that image. Try a JPG or PNG.');
+    URL.revokeObjectURL(url);
+    return;
+  }
+  let drawable = img;
+  const big = Math.max(img.naturalWidth, img.naturalHeight);
+  if (big > 1600) {
+    const k = 1600 / big, c = document.createElement('canvas');
+    c.width = Math.round(img.naturalWidth * k); c.height = Math.round(img.naturalHeight * k);
+    c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+    drawable = c;
+  }
+  const newOv = { id: nextId++, start: pendingTime, img: drawable, url, _shownAt: performance.now() };
+  overlays.push(newOv);
+  forced = { o: newOv, until: performance.now() + IMAGE_SECONDS * 1000 };
+  overlays.sort((a, b) => a.start - b.start);
+  renderImageList();
+  setStatus(`Image added at ${fmt(pendingTime)}.`);
+  seekTo(pendingTime);
+  startPlayback(); // plays the 1.5 s image, then the video just continues
+});
+
+function renderImageList() {
+  if (!overlays.length) { imgList.innerHTML = '<div class="empty">No images added yet.</div>'; return; }
+  imgList.innerHTML = overlays.map(o => `
+    <div class="imgitem">
+      <img src="${o.url}" alt="">
+      <div class="t">at ${fmt(o.start)} · ${IMAGE_SECONDS}s</div>
+      <button type="button" data-go="${o.id}">Go</button>
+      <button type="button" data-del="${o.id}">Remove</button>
+    </div>`).join('');
+}
+
+imgList.addEventListener('click', (e) => {
+  const go = e.target.closest('[data-go]');
+  const del = e.target.closest('[data-del]');
+  if (go) {
+    const o = overlays.find(x => x.id === +go.dataset.go);
+    if (o) { pausePlayback(); seekTo(o.start + 0.3); }
+  } else if (del) {
+    const i = overlays.findIndex(x => x.id === +del.dataset.del);
+    if (i >= 0) { URL.revokeObjectURL(overlays[i].url); overlays.splice(i, 1); renderImageList(); drawFrame(voAudio.currentTime || 0); }
+  }
+});
+
+/* ---------------- Export ---------------- */
+renderBtn.addEventListener('click', async () => {
+  if (isExporting) return;
+  pausePlayback();
+  parseSubsInput();
+  isExporting = true;
+  forced = null;
+  checkReady();
+  transcribeBtn.disabled = true;
+
+  try {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!audioCtx) audioCtx = new AC();
+    if (audioCtx.state === 'suspended') await audioCtx.resume();
+    if (!audioSourceNode) audioSourceNode = audioCtx.createMediaElementSource(voAudio);
+    const dest = audioCtx.createMediaStreamDestination();
+    audioSourceNode.disconnect();
+    audioSourceNode.connect(dest);
+
+    const exportScale = parseFloat(exportQuality.value) || 1;
+    setScale(exportScale);
+    const stream = canvas.captureStream(30);
+    dest.stream.getAudioTracks().forEach(tr => stream.addTrack(tr));
+
+    const mimes = ['video/mp4;codecs=avc1.42E01E,mp4a.40.2', 'video/mp4', 'video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm'];
+    const mime = mimes.find(m => window.MediaRecorder && MediaRecorder.isTypeSupported(m)) || '';
+    const ext = mime.includes('mp4') ? 'mp4' : 'webm';
+    const rec = new MediaRecorder(stream, mime ? { mimeType: mime, videoBitsPerSecond: (parseFloat(exportQuality.value) || 1) > 1 ? 16000000 : 10000000 } : undefined);
+    const chunks = [];
+    rec.ondataavailable = (e) => { if (e.data && e.data.size) chunks.push(e.data); };
+    const stopped = new Promise((resolve) => { rec.onstop = resolve; });
+
+    seekTo(0);
+    await new Promise(r => setTimeout(r, 250));
+    voAudio.play().catch(() => {});
+    bgVideo.play().catch(() => {});
+    vLast = -1; vAdvTs = performance.now();
+    rec.start(250);
+    const dur = getDur();
+
+    await new Promise((resolve) => {
+      (function loop() {
+        const t = voAudio.currentTime;
+        drawFrame(t);
+        keepVideoAlive();
+        updateTime(t);
+        setStatus(`Recording... ${t.toFixed(1)}s / ${dur.toFixed(1)}s (keep this tab open)`);
+        if (voAudio.ended || t >= dur - 0.05) { resolve(); return; }
+        rafId = requestAnimationFrame(loop);
+      })();
+    });
+
+    voAudio.pause(); bgVideo.pause();
+    rec.stop();
+    await stopped;
+
+    const blob = new Blob(chunks, { type: ext === 'mp4' ? 'video/mp4' : 'video/webm' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `parkour-short.${ext}`;
+    document.body.appendChild(a); a.click(); a.remove();
+    setStatus(`Done! Saved as parkour-short.${ext}`);
+  } catch (err) {
+    setStatus('Export error: ' + (err && err.message ? err.message : 'unknown'));
+  } finally {
+    // restore normal audio output for the preview
+    try { if (audioSourceNode) { audioSourceNode.disconnect(); audioSourceNode.connect(audioCtx.destination); } } catch (e) {}
+    cancelAnimationFrame(rafId);
+    isExporting = false;
+    setScale(1);
+    transcribeBtn.disabled = !audioLoaded;
+    checkReady();
+    seekTo(0);
+  }
+});
+</script>
+</body>
+</html>
